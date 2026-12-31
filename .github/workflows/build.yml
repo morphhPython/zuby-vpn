@@ -126,6 +126,48 @@ jobs:
           & $wq --release --compiler-runtime --no-translations --qmldir qml build/Release/zuby-vpn.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Bundle VC++ runtime
+        shell: pwsh
+        run: |
+          # windeployqt --compiler-runtime needs VCINSTALLDIR; pwsh has no VS env,
+          # so copy the CRT DLLs straight from the VS redist or System32.
+          $dirs = @()
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            $inst = & $vswhere -latest -products * -property installationPath
+            if ($inst) {
+              $dirs += Get-ChildItem "$inst\VC\Redist\MSVC" -Directory -ErrorAction SilentlyContinue |
+                ForEach-Object { Join-Path $_.FullName "x64\Microsoft.VC143.CRT" }
+            }
+          }
+          $dirs += Join-Path $env:SystemRoot "System32"
+          foreach ($dll in @('msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','concrt140.dll')) {
+            $src = $null
+            foreach ($d in $dirs) {
+              $p = Join-Path $d $dll
+              if (Test-Path $p) { $src = $p; break }
+            }
+            if ($src) {
+              Copy-Item $src "build/Release/$dll" -Force
+              Write-Host "bundled $dll <- $src"
+            } else {
+              Write-Host "::warning::$dll not found"
+            }
+          }
+          foreach ($req in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {
+            if (-not (Test-Path "build/Release/$req")) { throw "required runtime DLL missing: $req" }
+          }
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $shot = "$PWD/win-smoke.png"
+          $p = Start-Process -FilePath "build/Release/zuby-vpn.exe" `
+            -ArgumentList "--shot", $shot, "--shot-delay", "3500" -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); throw "zuby-vpn.exe did not exit" }
+          if (-not (Test-Path $shot) -or (Get-Item $shot).Length -eq 0) { throw "zuby-vpn.exe produced no screenshot" }
+          Write-Host "smoke screenshot:" (Get-Item $shot).Length "bytes"
+
       - name: Package zip
         shell: pwsh
         run: |

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Зубы VPN
+Name[en]=Zuby VPN
+Comment=VPN-клиент на движке sing-box: жидкое стекло, автовыбор серверов
+Comment[en]=sing-box VPN client: liquid glass, live server auto-select
+Exec=zuby-vpn
+Icon=zuby-vpn
+Terminal=false
+Categories=Network;
+Keywords=vpn;sing-box;proxy;vless;shadowsocks;hysteria;
+StartupNotify=true
+StartupWMClass=zuby-vpn

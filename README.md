@@ -57,6 +57,20 @@
   хроматическая аберрация, верхний блик, бегущий блик, rim-light, зерно;
   фон — ночной индиго с медленными аврора-пятнами и каустикой.
 
+## Скачать
+
+Готовые сборки — в [Releases](https://github.com/morphhPython/zuby-vpn/releases).
+
+| Файл | Что это | Как запускать |
+|---|---|---|
+| `zuby-vpn-1.1.0-x86_64.AppImage` | Самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.0-x86_64.AppImage && ./zuby-vpn-1.1.0-x86_64.AppImage` |
+| `zuby-vpn-1.1.0-linux-x86_64.tar.gz` | Портативная папка: бинарь + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.0-linux-x86_64/zuby-vpn` |
+
+Проверка контрольных сумм: `sha256sum -c SHA256SUMS` (файл лежит в релизе).
+
+Для TUN на Linux нужен `sudo -n true` без пароля (обычно: `echo "$USER ALL=(ALL) NOPASSWD: /usr/bin/true" | sudo tee /etc/sudoers.d/zuby` или запуск от root).
+Если TUN не нужен — включи в настройках «Прокси-режим»: локальный `127.0.0.1:2080` (или свободный порт), без root.
+
 ## Скриншоты
 
 | Пинг и выбор сервера | TUN-туннель |

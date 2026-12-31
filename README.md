@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Qt-6.7%2B-A48BFF?style=flat-square&logo=qt&logoColor=white" alt="Qt 6.7+">
   <img src="https://img.shields.io/badge/sing--box-1.14.12-4AE3A8?style=flat-square" alt="sing-box 1.14.12">
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-F3F6FF?style=flat-square" alt="Linux | Windows">
-  <img src="https://img.shields.io/badge/версия-1.1.0-FFC56E?style=flat-square" alt="v1.1.0">
+  <img src="https://img.shields.io/badge/версия-1.1.1-FFC56E?style=flat-square" alt="v1.1.1">
 </p>
 
 <p align="center">
@@ -41,10 +41,23 @@
 - **Умное автоподключение.** Пинг всех серверов ускорен (128 TCP + 32 delay
   параллельно); при нажатии «Подключить» клиент цепляется к первому живому
   серверу и добирает лучшего фоном, не заставляя ждать весь список.
-- **Watchdog и failover.** Каждые 15 секунд активный сервер проверяется через
+- **Watchdog и failover.** Каждые 10 секунд активный сервер проверяется через
   Clash `/delay`; два промаха подряд — сервер помечается мёртвым, клиент сам
-  уходит на резервный или перезапускает пинг. При падении движка — до трёх
-  автоперезапусков за 90 секунд.
+  уходит на лучший резервный, а если резервных нет — сразу запускает фоновый
+  пинг и переключается на первый живой, не дожидаясь конца перебора. При
+  падении движка — до трёх автоперезапусков за 90 секунд.
+- **Живая лента серверов.** В приложении по умолчанию есть подписка
+  «Живая лента · свежие серверы»: она тянет
+  `feed/servers.txt` из этого репозитория и обновляется сама каждые 20 минут
+  в фоне, без разрыва активного подключения (новый список применяется при
+  следующем переподключении). Список не копится — туда попадают только
+  серверы, которые прямо сейчас прошли проверку трафиком.
+- **Сборщик ленты `zuby-feed`.** Отдельный headless-бинарь (Linux/Windows):
+  тянет публичные подписки из `feed_sources.txt`, парсит их тем же
+  `parseConfigUri`, отсекает по TCP, гоняет двойной Clash `/delay`-тест через
+  `sing-box`, сортирует по задержке и коммитит живой список в
+  `feed/servers.txt` через GitHub API. Крутится в цикле (по умолчанию раз в
+  15 минут) на домашнем ноуте/сервере.
 - **Живучий парсер.** Один битый outbound клал весь конфиг sing-box — теперь
   `parseConfigUri` нормализует `xtls-rprx-vision-udp443`, требует `pbk` для
   REALITY, отбрасывает неподдерживаемые flow/xhttp. Плюс каждый конфиг
@@ -64,14 +77,48 @@
 
 | Файл | Что это | Как запускать |
 |---|---|---|
-| `zuby-vpn-1.1.0-x86_64.AppImage` | Linux, самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.0-x86_64.AppImage && ./zuby-vpn-1.1.0-x86_64.AppImage` |
-| `zuby-vpn-1.1.0-linux-x86_64.tar.gz` | Linux, портативная папка: бинарь + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.0-linux-x86_64/zuby-vpn` |
-| `zuby-vpn-1.1.0-windows-x64.zip` | Windows 10/11 x64: `zuby-vpn.exe`, Qt runtime, QML-модули, `bin\sing-box.exe`. | распаковать и запустить `zuby-vpn.exe` |
+| `zuby-vpn-1.1.1-x86_64.AppImage` | Linux, самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.1-x86_64.AppImage && ./zuby-vpn-1.1.1-x86_64.AppImage` |
+| `zuby-vpn-1.1.1-linux-x86_64.tar.gz` | Linux, портативная папка: `zuby-vpn` + `zuby-feed` + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.1-linux-x86_64/zuby-vpn` |
+| `zuby-vpn-1.1.1-windows-x64.zip` | Windows 10/11 x64: `zuby-vpn.exe`, `zuby-feed.exe`, Qt runtime, QML-модули, `bin\sing-box.exe`. | распаковать и запустить `zuby-vpn.exe` |
 
 Сборки для Linux и Windows автоматически делает GitHub Actions (`.github/workflows/build.yml`)
 на каждый тег `v*`: AppImage, tar.gz, Windows zip и `SHA256SUMS` прикрепляются к релизу.
 
 Проверка контрольных сумм: `sha256sum -c SHA256SUMS` (файл лежит в релизе).
+
+## Живая лента и сборщик серверов
+
+Клиенты подписаны на `https://raw.githubusercontent.com/morphhPython/zuby-vpn/main/feed/servers.txt`.
+Чтобы лента не зарастала мёртвыми серверами, её обновляет `zuby-feed` на
+всегда включённой машине (ноутбук/домашний сервер):
+
+```bash
+# Linux
+scripts/install-feed-linux.sh /path/to/zuby-vpn-folder ~/.config/zuby-feed/token
+
+# Windows (PowerShell, из распакованного релиза)
+powershell -ExecutionPolicy Bypass -File scripts\install-feed-windows.ps1
+```
+
+Токен GitHub (fine-grained, права `Contents: Read and write` на этот репозиторий)
+кладётся в файл `token` (Linux: `~/.config/zuby-feed/token`,
+Windows: `%USERPROFILE%\.zuby-feed\token`). Сборщик:
+
+1. Качает все подписки из `feed_sources.txt`.
+2. Парсит `vless/vmess/trojan/ss/hy2/tuic` тем же парсером, что и клиент.
+3. Отсекает недоступные `host:port` быстрым TCP-префильтром.
+4. Поднимает локальный `sing-box` с Clash API и гоняет `/delay` к
+   `https://www.gstatic.com/generate_204` в два прохода (первый — живость,
+   второй — стабильность и сортировка по задержке).
+5. Пишет до 400 лучших серверов в `feed/servers.txt` и коммитит через GitHub
+   Contents API (если содержимое не изменилось — коммита нет).
+
+Ручной запуск:
+
+```bash
+./build/zuby-feed --sources feed_sources.txt --out feed/servers.txt \
+  --publish --token-file ~/.config/zuby-feed/token --max 400 --concurrency 128
+```
 
 Для TUN на Linux нужен `sudo -n true` без пароля (обычно: `echo "$USER ALL=(ALL) NOPASSWD: /usr/bin/true" | sudo tee /etc/sudoers.d/zuby` или запуск от root).
 Если TUN не нужен — включи в настройках «Прокси-режим»: локальный `127.0.0.1:2080` (или свободный порт), без root.

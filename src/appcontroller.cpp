@@ -27,10 +27,14 @@ namespace {
 const int kClashPort = 19091;
 const int kMixedPort = 2080;
 const qint64 kSubMaxAgeSec = 6 * 3600;
+const qint64 kFeedMaxAgeSec = 20 * 60;
+const int kSubCheckIntervalMs = 5 * 60 * 1000;
 const QString kSeedSubId = QStringLiteral("builtin-seed");
+const QString kFeedSubId = QStringLiteral("builtin-feed");
+const QString kFeedUrl = QStringLiteral("https://raw.githubusercontent.com/morphhPython/zuby-vpn/main/feed/servers.txt");
 const qint64 kRecoveryWindowSec = 90;
 const int kMaxRecoveryAttempts = 3;
-const int kHealthIntervalMs = 15000;
+const int kHealthIntervalMs = 10000;
 
 QString sha1hex(const QString &s)
 {
@@ -146,6 +150,15 @@ AppController::AppController(const QString &configDir, QObject *parent)
     m_healthTimer.setInterval(kHealthIntervalMs);
     connect(&m_healthTimer, &QTimer::timeout, this, &AppController::onHealthTick);
 
+    // The live feed is refreshed in the background while the app is open:
+    // check every 5 min, fetch when older than kFeedMaxAgeSec, apply safely.
+    m_subTimer.setInterval(kSubCheckIntervalMs);
+    connect(&m_subTimer, &QTimer::timeout, this, [this]() {
+        if (m_fetching == 0 && m_state != 1 && m_state != 3)
+            fetchSubs(false);
+    });
+    m_subTimer.start();
+
     rebuildEntries();
 
     // Kick off the engine if we already have cached configs; otherwise download subs.
@@ -189,6 +202,21 @@ void AppController::ensureDefaultSubs()
         m_subs.prepend(seed);
     };
     addSeed();
+
+    auto addFeed = [&]() {
+        for (const Sub &s : std::as_const(m_subs))
+            if (s.id == kFeedSubId)
+                return;
+        Sub feed;
+        feed.id = kFeedSubId;
+        feed.title = QStringLiteral("Живая лента · свежие серверы");
+        feed.url = kFeedUrl;
+        feed.enabled = true;
+        feed.builtin = true;
+        const int pos = (!m_subs.isEmpty() && m_subs.first().id == kSeedSubId) ? 1 : 0;
+        m_subs.insert(pos, feed);
+    };
+    addFeed();
 
     const QString base = QStringLiteral("https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/");
     auto add = [&](const QString &title, const QString &file) {
@@ -805,6 +833,12 @@ void AppController::startDelayCheck(const PendingDelay &p)
                 else if (m_autoSelect && m_state == 2 && m_currentRow == p.row)
                     emit currentChanged();
             }
+            // Current exit died and a fresh ping pass just found a live one:
+            // fail over immediately instead of waiting for the whole sweep.
+            if (m_state == 2 && m_autoSelect && m_currentRow >= 0 && m_currentRow != p.row
+                && currentPingState() == ServerModel::Dead) {
+                selectRow(p.row, false);
+            }
         }
         emit countsChanged();
         pumpDelay();
@@ -931,6 +965,14 @@ void AppController::toggleConnection()
 
 void AppController::connectNow()
 {
+    if (m_feedPending) {
+        m_feedPending = false;
+        rebuildEntries();
+        m_connectWhenReady = true;
+        startEngine();
+        emit toast(QStringLiteral("Обновляю список серверов, подключаюсь…"));
+        return;
+    }
     const ServerEntry *e = m_model->entryAt(m_currentRow);
     if (!e) {
         emit toast(QStringLiteral("Сначала выбери сервер"));
@@ -985,6 +1027,11 @@ void AppController::disconnectNow()
     m_exitIp.clear();
     emit trafficChanged();
     emit exitIpChanged();
+    if (m_feedPending) {
+        m_feedPending = false;
+        rebuildEntries();
+        startEngine();
+    }
     emit toast(QStringLiteral("VPN отключён"));
 }
 
@@ -1125,7 +1172,6 @@ void AppController::handleDeadServer()
         selectRow(best, false);
     } else {
         emit toast(QStringLiteral("Сервер не отвечает — ищу живой"));
-        m_connectWhenReady = true;
         pingAll();
     }
 }
@@ -1177,7 +1223,8 @@ void AppController::fetchSubs(bool force)
         if (!s.enabled || s.id == kSeedSubId)
             continue;
         const bool hasCache = QFile::exists(cachePath(s));
-        const bool stale = hasCache && (now - s.updatedAt > kSubMaxAgeSec);
+        const qint64 maxAge = s.id == kFeedSubId ? kFeedMaxAgeSec : kSubMaxAgeSec;
+        const bool stale = hasCache && (now - s.updatedAt > maxAge);
         if (force || !hasCache || stale)
             todo.append(i);
     }
@@ -1259,8 +1306,15 @@ void AppController::finishFetch()
     saveSettings();
     const bool hadRows = m_model->rowCount() > 0;
     if (m_fetchChanged || !hadRows) {
-        rebuildEntries();
-        startEngine();
+        if (hadRows && (m_state == 1 || m_state == 2)) {
+            // Do not restart the engine under an active connection: cache is
+            // already updated, apply the new list on disconnect/reconnect.
+            m_feedPending = true;
+            updateSubsProperty();
+        } else {
+            rebuildEntries();
+            startEngine();
+        }
     } else {
         updateSubsProperty();
     }
@@ -1313,8 +1367,8 @@ void AppController::addSubscription(const QString &url, const QString &title)
 
 void AppController::removeSubscription(const QString &id)
 {
-    if (id == kSeedSubId) {
-        emit toast(QStringLiteral("Встроенный набор нельзя удалить"));
+    if (id == kSeedSubId || id == kFeedSubId) {
+        emit toast(QStringLiteral("Встроенную подписку нельзя удалить"));
         return;
     }
     if (m_fetching > 0) {

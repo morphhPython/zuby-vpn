@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="${1:-$ROOT/zuby-vpn-1.1.0-x86_64.AppImage}"
+OUT="${1:-$ROOT/zuby-vpn-1.1.1-x86_64.AppImage}"
 WORK="$(mktemp -d /tmp/zuby-appimage-XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 

@@ -296,11 +296,15 @@ ParsedConfig parseVmess(const QString &uri)
         r.error = "vmess missing fields";
         return r;
     }
+    QString vmessSec = s("scy").toLower();
+    if (vmessSec.isEmpty() || vmessSec == QLatin1String("null")
+        || vmessSec == QLatin1String("none"))
+        vmessSec = QStringLiteral("auto");
     QJsonObject ob{{"type", "vmess"},
                    {"server", add},
                    {"server_port", port},
                    {"uuid", id},
-                   {"security", s("scy").isEmpty() ? QStringLiteral("auto") : s("scy")}};
+                   {"security", vmessSec}};
     if (s("aid").toInt() != 0)
         ob["alter_id"] = s("aid").toInt();
     const QString net = s("net").isEmpty() ? QStringLiteral("tcp") : s("net");

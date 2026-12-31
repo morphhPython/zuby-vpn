@@ -10,7 +10,7 @@ on:
 env:
   QT_VERSION: 6.8.3
   SINGBOX_VERSION: 1.14.12
-  APP_VERSION: 1.1.0
+  APP_VERSION: 1.1.1
 
 jobs:
   linux:
@@ -55,9 +55,11 @@ jobs:
         run: |
           DIR="zuby-vpn-${APP_VERSION}-linux-x86_64"
           mkdir -p "$DIR/bin"
-          cp build/zuby-vpn "$DIR/"
+          cp build/zuby-vpn build/zuby-feed "$DIR/"
           cp bin/sing-box "$DIR/bin/"
-          cp packaging/zuby-vpn.desktop packaging/zuby-vpn.png README.md LICENSE "$DIR/"
+          cp packaging/zuby-vpn.desktop packaging/zuby-vpn.png README.md LICENSE feed_sources.txt "$DIR/"
+          mkdir -p "$DIR/scripts"
+          cp scripts/install-feed-linux.sh "$DIR/scripts/"
           tar -czf "zuby-vpn-${APP_VERSION}-linux-x86_64.tar.gz" "$DIR"
 
       - name: Smoke test AppImage
@@ -175,7 +177,9 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$dist/bin" | Out-Null
           Copy-Item build/Release/* "$dist/" -Recurse -Exclude *.pdb,*.lib,*.exp
           Copy-Item bin/sing-box.exe "$dist/bin/sing-box.exe"
-          Copy-Item -Path packaging/zuby-vpn.png, README.md, LICENSE -Destination "$dist/"
+          Copy-Item -Path packaging/zuby-vpn.png, README.md, LICENSE, feed_sources.txt -Destination "$dist/"
+          New-Item -ItemType Directory -Force -Path "$dist/scripts" | Out-Null
+          Copy-Item scripts/install-feed-windows.ps1 "$dist/scripts/"
           Compress-Archive -Path "$dist/*" -DestinationPath "zuby-vpn-${{ env.APP_VERSION }}-windows-x64.zip" -Force
 
       - uses: actions/upload-artifact@v4

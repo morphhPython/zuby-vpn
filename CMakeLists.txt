@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(zuby-vpn VERSION 1.1.0 LANGUAGES CXX)
+project(zuby-vpn VERSION 1.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,6 +43,28 @@ target_compile_options(zuby-vpn PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
     $<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive- /utf-8>
 )
+
+# Headless feed harvester: probes public subscriptions and publishes the live
+# server list that the client subscribes to by default.
+qt_add_executable(zuby-feed
+    tools/feed/main.cpp
+    src/configparser.cpp
+    src/configparser.h
+    src/singbox.cpp
+    src/singbox.h
+    src/servermodel.cpp
+    src/servermodel.h
+)
+target_include_directories(zuby-feed PRIVATE src)
+target_link_libraries(zuby-feed PRIVATE Qt6::Core Qt6::Network)
+target_compile_options(zuby-feed PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive- /utf-8>
+)
+if(WIN32)
+    # No console window when launched by Task Scheduler; logs go to --log file.
+    set_target_properties(zuby-feed PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 
 # --- resources (QML + shaders + mascot) ---
 set(ZUBY_QML

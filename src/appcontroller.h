@@ -242,6 +242,8 @@ private:
     quint64 m_lastRx = 0, m_lastTx = 0;
     bool m_haveTrafficBase = false;
     QTimer m_trafficTimer;
+    QTimer m_subTimer;
+    bool m_feedPending = false;
     bool m_pendingTunStart = false;
     bool m_connectWhenReady = false;
 

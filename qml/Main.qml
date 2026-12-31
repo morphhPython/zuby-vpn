@@ -420,7 +420,7 @@ Window {
                 }
             }
             Text {
-                text: "v1.1.0 · Linux / Windows"
+                text: "v1.1.1 · Linux / Windows"
                 color: "#5F6C99"
                 font.pixelSize: 10
                 Layout.alignment: Qt.AlignHCenter
@@ -1400,7 +1400,7 @@ Window {
                                     text: "Удалить"
                                     small: true
                                     danger: true
-                                    visible: modelData.id !== "builtin-seed"
+                                    visible: modelData.id !== "builtin-seed" && modelData.id !== "builtin-feed"
                                     onClicked: app.removeSubscription(modelData.id)
                                 }
                             }
@@ -1653,7 +1653,7 @@ Window {
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
-                                    text: "Зубы VPN 1.1.0 · Qt 6 · движок sing-box 1.14.12"
+                                    text: "Зубы VPN 1.1.1 · Qt 6 · движок sing-box 1.14.12"
                                     color: win.cSub
                                     font.pixelSize: 11
                                 }

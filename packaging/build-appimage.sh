@@ -73,7 +73,10 @@ exec "$HERE/usr/bin/zuby-vpn" "$@"
 APPRUN
 chmod +x "$APP/AppRun"
 
-# Transitive non-glibc library closure.
+# Transitive non-glibc library closure. LD_LIBRARY_PATH points ldd at the
+# Qt prefix so dependencies of QML plugins (which carry a relative RUNPATH)
+# resolve and get copied too.
+export LD_LIBRARY_PATH="$APP/usr/lib:$QT_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for _ in 1 2 3; do
     find "$APP/usr/bin" "$APP/usr/plugins" "$APP/usr/qml" -type f \( -name "*.so*" -o -name zuby-vpn \) |
     while read -r f; do

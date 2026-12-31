@@ -14,7 +14,11 @@
 #include <QUrl>
 
 #ifdef Q_OS_WIN
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00 // GetIfTable2 / FreeMibTable need Vista+ headers
+#endif
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <iphlpapi.h>
 #include <netioapi.h>

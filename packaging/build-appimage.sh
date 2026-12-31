@@ -78,7 +78,7 @@ for _ in 1 2 3; do
     find "$APP/usr/bin" "$APP/usr/plugins" "$APP/usr/qml" -type f \( -name "*.so*" -o -name zuby-vpn \) |
     while read -r f; do
         file -b "$f" | grep -q ELF || continue
-        ldd "$f" 2>/dev/null | awk '/=> \/usr\/lib\//{print $3}' |
+        ldd "$f" 2>/dev/null | awk '/=> \//{print $3}' |
         while read -r lib; do
             base="$(basename "$lib")"
             case "$base" in

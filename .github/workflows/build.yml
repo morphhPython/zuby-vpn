@@ -1,0 +1,171 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: 6.8.3
+  SINGBOX_VERSION: 1.14.12
+  APP_VERSION: 1.1.0
+
+jobs:
+  linux:
+    name: Linux (AppImage + tar.gz)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build curl file patchelf \
+            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libfuse2 \
+            libnss3 libfontconfig1 libdbus-1-3 libx11-xcb1
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        run: |
+          python3 -m pip install --user aqtinstall
+          ~/.local/bin/aqt install-qt linux desktop ${{ env.QT_VERSION }} linux_gcc_64 \
+            -m qtwebsockets qtshadertools
+          echo "$HOME/Qt/${{ env.QT_VERSION }}/gcc_64/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch sing-box
+        run: bash scripts/fetch-singbox.sh ${{ env.SINGBOX_VERSION }}
+
+      - name: Configure & build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$HOME/Qt/${{ env.QT_VERSION }}/gcc_64"
+          cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package AppImage
+        run: bash packaging/build-appimage.sh "$PWD/zuby-vpn-${{ env.APP_VERSION }}-x86_64.AppImage"
+
+      - name: Package portable tarball
+        run: |
+          DIR="zuby-vpn-${APP_VERSION}-linux-x86_64"
+          mkdir -p "$DIR/bin"
+          cp build/zuby-vpn "$DIR/"
+          cp bin/sing-box "$DIR/bin/"
+          cp packaging/zuby-vpn.desktop packaging/zuby-vpn.png README.md LICENSE "$DIR/"
+          tar -czf "zuby-vpn-${APP_VERSION}-linux-x86_64.tar.gz" "$DIR"
+
+      - name: Smoke test AppImage
+        run: |
+          chmod +x "zuby-vpn-${APP_VERSION}-x86_64.AppImage"
+          QT_QPA_PLATFORM=offscreen timeout 20 "./zuby-vpn-${APP_VERSION}-x86_64.AppImage" \
+            --shot "$PWD/appimage-smoke.png" --shot-delay 3000 || true
+          test -s appimage-smoke.png || { echo "AppImage did not start"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            zuby-vpn-${{ env.APP_VERSION }}-x86_64.AppImage
+            zuby-vpn-${{ env.APP_VERSION }}-linux-x86_64.tar.gz
+
+  windows:
+    name: Windows (x64 zip)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        shell: pwsh
+        run: |
+          python -m pip install --user aqtinstall
+          python -m aqt install-qt windows desktop ${{ env.QT_VERSION }} win64_msvc2022_64 `
+            -m qtwebsockets qtshadertools
+          echo "C:/Qt/${{ env.QT_VERSION }}/msvc2022_64/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Fetch sing-box
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          $url = "https://github.com/SagerNet/sing-box/releases/download/v${{ env.SINGBOX_VERSION }}/sing-box-${{ env.SINGBOX_VERSION }}-windows-amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile sing-box.zip
+          Expand-Archive -Path sing-box.zip -DestinationPath sb -Force
+          $exe = Get-ChildItem -Path sb -Recurse -Filter sing-box.exe | Select-Object -First 1
+          Copy-Item $exe.FullName bin/sing-box.exe
+          Get-Item bin/sing-box.exe | Select-Object Length, FullName
+
+      - name: Configure & build
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_PREFIX_PATH="C:/Qt/${{ env.QT_VERSION }}/msvc2022_64"
+          cmake --build build --config Release --parallel
+
+      - name: Test
+        shell: pwsh
+        run: |
+          $exe = "build/Release/zuby-test-parse.exe"
+          if (Test-Path $exe) {
+            & $exe assets
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            ctest --test-dir build -C Release --output-on-failure
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Deploy Qt runtime
+        shell: pwsh
+        run: |
+          $wq = "C:/Qt/${{ env.QT_VERSION }}/msvc2022_64/bin/windeployqt.exe"
+          & $wq --release --compiler-runtime --no-translations --qmldir qml build/Release/zuby-vpn.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $dist = "dist/zuby-vpn-${{ env.APP_VERSION }}-windows-x64"
+          New-Item -ItemType Directory -Force -Path "$dist/bin" | Out-Null
+          Copy-Item build/Release/* "$dist/" -Recurse -Exclude *.pdb,*.lib,*.exp
+          Copy-Item bin/sing-box.exe "$dist/bin/sing-box.exe"
+          Copy-Item packaging/zuby-vpn.png README.md LICENSE "$dist/"
+          Compress-Archive -Path "$dist/*" -DestinationPath "zuby-vpn-${{ env.APP_VERSION }}-windows-x64.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: zuby-vpn-${{ env.APP_VERSION }}-windows-x64.zip
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum zuby-vpn-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/zuby-vpn-${{ env.APP_VERSION }}-x86_64.AppImage
+            artifacts/zuby-vpn-${{ env.APP_VERSION }}-linux-x86_64.tar.gz
+            artifacts/zuby-vpn-${{ env.APP_VERSION }}-windows-x64.zip
+            artifacts/SHA256SUMS
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          generate_release_notes: false

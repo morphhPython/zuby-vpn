@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/morphhPython/zuby-vpn/actions/workflows/build.yml"><img src="https://github.com/morphhPython/zuby-vpn/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-66DBFF?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/Qt-6.7%2B-A48BFF?style=flat-square&logo=qt&logoColor=white" alt="Qt 6.7+">
   <img src="https://img.shields.io/badge/sing--box-1.14.12-4AE3A8?style=flat-square" alt="sing-box 1.14.12">
@@ -63,8 +64,12 @@
 
 | Файл | Что это | Как запускать |
 |---|---|---|
-| `zuby-vpn-1.1.0-x86_64.AppImage` | Самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.0-x86_64.AppImage && ./zuby-vpn-1.1.0-x86_64.AppImage` |
-| `zuby-vpn-1.1.0-linux-x86_64.tar.gz` | Портативная папка: бинарь + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.0-linux-x86_64/zuby-vpn` |
+| `zuby-vpn-1.1.0-x86_64.AppImage` | Linux, самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.0-x86_64.AppImage && ./zuby-vpn-1.1.0-x86_64.AppImage` |
+| `zuby-vpn-1.1.0-linux-x86_64.tar.gz` | Linux, портативная папка: бинарь + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.0-linux-x86_64/zuby-vpn` |
+| `zuby-vpn-1.1.0-windows-x64.zip` | Windows 10/11 x64: `zuby-vpn.exe`, Qt runtime, QML-модули, `bin\sing-box.exe`. | распаковать и запустить `zuby-vpn.exe` |
+
+Сборки для Linux и Windows автоматически делает GitHub Actions (`.github/workflows/build.yml`)
+на каждый тег `v*`: AppImage, tar.gz, Windows zip и `SHA256SUMS` прикрепляются к релизу.
 
 Проверка контрольных сумм: `sha256sum -c SHA256SUMS` (файл лежит в релизе).
 

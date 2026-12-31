@@ -788,7 +788,7 @@ void AppController::finishEndpoint(const QString &key, bool reachable, int gen)
 
 void AppController::pumpDelay()
 {
-    while (m_delayActive < 32 && !m_delayQueue.isEmpty()) {
+    while (m_delayActive < 8 && !m_delayQueue.isEmpty()) {
         const PendingDelay p = m_delayQueue.dequeue();
         if (p.gen != m_pingGen)
             continue;

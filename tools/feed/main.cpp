@@ -525,7 +525,9 @@ int runOnce(const Options &opt)
         seenEp.insert(key);
         endpoints.append({e.cfg.host, e.cfg.port});
     }
-    const QSet<QString> tcpOk = tcpAlive(endpoints, 1800, 400);
+    // Keep fan-out gentle: a 400-way SYN burst from a home line trips router/ISP
+    // DoS protection and blocks TCP for the whole host.
+    const QSet<QString> tcpOk = tcpAlive(endpoints, 1500, 12);
     logLine(QStringLiteral("tcp reachable %1/%2 endpoints").arg(tcpOk.size()).arg(endpoints.size()));
 
     QVector<ServerEntry> probeEntries;

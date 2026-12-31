@@ -244,6 +244,7 @@ private:
     QTimer m_trafficTimer;
     QTimer m_subTimer;
     bool m_feedPending = false;
+    bool m_seekingAlive = false;
     bool m_pendingTunStart = false;
     bool m_connectWhenReady = false;
 

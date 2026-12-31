@@ -27,8 +27,8 @@ namespace {
 const int kClashPort = 19091;
 const int kMixedPort = 2080;
 const qint64 kSubMaxAgeSec = 6 * 3600;
-const qint64 kFeedMaxAgeSec = 20 * 60;
-const int kSubCheckIntervalMs = 5 * 60 * 1000;
+const qint64 kFeedMaxAgeSec = 5 * 60;
+const int kSubCheckIntervalMs = 2 * 60 * 1000;
 const QString kSeedSubId = QStringLiteral("builtin-seed");
 const QString kFeedSubId = QStringLiteral("builtin-feed");
 const QString kFeedUrl = QStringLiteral("https://raw.githubusercontent.com/morphhPython/zuby-vpn/main/feed/servers.txt");
@@ -835,8 +835,12 @@ void AppController::startDelayCheck(const PendingDelay &p)
             }
             // Current exit died and a fresh ping pass just found a live one:
             // fail over immediately instead of waiting for the whole sweep.
-            if (m_state == 2 && m_autoSelect && m_currentRow >= 0 && m_currentRow != p.row
-                && currentPingState() == ServerModel::Dead) {
+            if (m_seekingAlive && m_state == 2 && m_autoSelect && p.row != m_currentRow) {
+                m_seekingAlive = false;
+                emit toast(QStringLiteral("Нашёл живой сервер — переключаюсь"));
+                selectRow(p.row, false);
+            } else if (m_state == 2 && m_autoSelect && m_currentRow >= 0 && m_currentRow != p.row
+                       && currentPingState() == ServerModel::Dead) {
                 selectRow(p.row, false);
             }
         }
@@ -863,8 +867,11 @@ void AppController::checkAllDone()
     if (m_state == 2)
         m_connectWhenReady = false;
     if (m_autoSelect && m_bestRow >= 0 && m_bestRow != m_currentRow
-        && (m_state == 0 || currentPingState() == ServerModel::Dead || m_connectWhenReady))
+        && (m_state == 0 || m_seekingAlive || currentPingState() == ServerModel::Dead
+            || m_connectWhenReady)) {
+        m_seekingAlive = false;
         selectRow(m_bestRow, false);
+    }
     emit countsChanged();
     emit currentPingChanged();
     if (m_connectWhenReady && m_state == 0 && m_bestRow >= 0) {
@@ -965,6 +972,7 @@ void AppController::toggleConnection()
 
 void AppController::connectNow()
 {
+    m_seekingAlive = false;
     if (m_feedPending) {
         m_feedPending = false;
         rebuildEntries();
@@ -1007,6 +1015,7 @@ void AppController::connectNow()
 
 void AppController::disconnectNow()
 {
+    m_seekingAlive = false;
     m_connectWhenReady = false;
     disarmHealthWatch();
     if (m_state == 0)
@@ -1172,6 +1181,7 @@ void AppController::handleDeadServer()
         selectRow(best, false);
     } else {
         emit toast(QStringLiteral("Сервер не отвечает — ищу живой"));
+        m_seekingAlive = true;
         pingAll();
     }
 }

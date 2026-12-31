@@ -420,7 +420,7 @@ Window {
                 }
             }
             Text {
-                text: "v1.1.1 · Linux / Windows"
+                text: "v1.1.2 · Linux / Windows"
                 color: "#5F6C99"
                 font.pixelSize: 10
                 Layout.alignment: Qt.AlignHCenter
@@ -1653,7 +1653,7 @@ Window {
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
-                                    text: "Зубы VPN 1.1.1 · Qt 6 · движок sing-box 1.14.12"
+                                    text: "Зубы VPN 1.1.2 · Qt 6 · движок sing-box 1.14.12"
                                     color: win.cSub
                                     font.pixelSize: 11
                                 }

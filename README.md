@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Qt-6.7%2B-A48BFF?style=flat-square&logo=qt&logoColor=white" alt="Qt 6.7+">
   <img src="https://img.shields.io/badge/sing--box-1.14.12-4AE3A8?style=flat-square" alt="sing-box 1.14.12">
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-F3F6FF?style=flat-square" alt="Linux | Windows">
-  <img src="https://img.shields.io/badge/версия-1.1.1-FFC56E?style=flat-square" alt="v1.1.1">
+  <img src="https://img.shields.io/badge/версия-1.1.2-FFC56E?style=flat-square" alt="v1.1.2">
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
   падении движка — до трёх автоперезапусков за 90 секунд.
 - **Живая лента серверов.** В приложении по умолчанию есть подписка
   «Живая лента · свежие серверы»: она тянет
-  `feed/servers.txt` из этого репозитория и обновляется сама каждые 20 минут
+  `feed/servers.txt` из этого репозитория и обновляется сама каждые 5 минут
   в фоне, без разрыва активного подключения (новый список применяется при
   следующем переподключении). Список не копится — туда попадают только
   серверы, которые прямо сейчас прошли проверку трафиком.
@@ -77,9 +77,9 @@
 
 | Файл | Что это | Как запускать |
 |---|---|---|
-| `zuby-vpn-1.1.1-x86_64.AppImage` | Linux, самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.1-x86_64.AppImage && ./zuby-vpn-1.1.1-x86_64.AppImage` |
-| `zuby-vpn-1.1.1-linux-x86_64.tar.gz` | Linux, портативная папка: `zuby-vpn` + `zuby-feed` + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.1-linux-x86_64/zuby-vpn` |
-| `zuby-vpn-1.1.1-windows-x64.zip` | Windows 10/11 x64: `zuby-vpn.exe`, `zuby-feed.exe`, Qt runtime, QML-модули, `bin\sing-box.exe`. | распаковать и запустить `zuby-vpn.exe` |
+| `zuby-vpn-1.1.2-x86_64.AppImage` | Linux, самодостаточный бинарник: Qt, QML-модули и `sing-box` внутри. Нужен только FUSE2/`--appimage-extract-and-run`. | `chmod +x zuby-vpn-1.1.2-x86_64.AppImage && ./zuby-vpn-1.1.2-x86_64.AppImage` |
+| `zuby-vpn-1.1.2-linux-x86_64.tar.gz` | Linux, портативная папка: `zuby-vpn` + `zuby-feed` + `sing-box` + `.desktop` + иконка. Требует системный Qt 6.7+. | `tar -xzf … && ./zuby-vpn-1.1.2-linux-x86_64/zuby-vpn` |
+| `zuby-vpn-1.1.2-windows-x64.zip` | Windows 10/11 x64: `zuby-vpn.exe`, `zuby-feed.exe`, Qt runtime, QML-модули, `bin\sing-box.exe`. | распаковать и запустить `zuby-vpn.exe` |
 
 Сборки для Linux и Windows автоматически делает GitHub Actions (`.github/workflows/build.yml`)
 на каждый тег `v*`: AppImage, tar.gz, Windows zip и `SHA256SUMS` прикрепляются к релизу.

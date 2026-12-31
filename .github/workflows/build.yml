@@ -133,7 +133,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$dist/bin" | Out-Null
           Copy-Item build/Release/* "$dist/" -Recurse -Exclude *.pdb,*.lib,*.exp
           Copy-Item bin/sing-box.exe "$dist/bin/sing-box.exe"
-          Copy-Item packaging/zuby-vpn.png README.md LICENSE "$dist/"
+          Copy-Item -Path packaging/zuby-vpn.png, README.md, LICENSE -Destination "$dist/"
           Compress-Archive -Path "$dist/*" -DestinationPath "zuby-vpn-${{ env.APP_VERSION }}-windows-x64.zip" -Force
 
       - uses: actions/upload-artifact@v4

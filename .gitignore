@@ -1,0 +1,24 @@
+# Build dirs
+build/
+build-*/
+cmake-build-*/
+*.user
+.ninja_deps
+.ninja_log
+compile_commands.json
+
+# Bundled sing-box core (downloaded by scripts/fetch-singbox.sh)
+bin/
+!bin/.gitkeep
+
+# Editor / OS junk
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Local configs and logs
+*.log
+settings.json
